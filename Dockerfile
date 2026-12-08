@@ -7,6 +7,9 @@ RUN npm run build
 
 FROM node:20-alpine AS runner
 WORKDIR /app
+LABEL org.opencontainers.image.source="https://github.com/Ditthtzyriness/kantor-ai-workspace"
+LABEL org.opencontainers.image.description="Kantor AI 3D HD — Multi-Agent Isometric Virtual Office"
+LABEL org.opencontainers.image.licenses="MIT"
 ENV NODE_ENV=production
 COPY --from=builder /app/.next ./.next
 COPY --from=builder /app/public ./public
