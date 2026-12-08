@@ -1,21 +1,162 @@
 export type AgentStatus = "idle" | "thinking" | "working" | "done" | "error";
+
+export type ActivityZone = "desk" | "board" | "pantry" | "lounge" | "meeting";
+
 export type Agent = {
-  id: string; name: string; role: string; department: string;
-  initials: string; color: string; description: string; instruction: string;
+  id: string;
+  name: string;
+  role: string;
+  department: string;
+  initials: string;
+  color: string;
+  shirtColor: number;
+  skinColor: number;
+  deskPos: [number, number];
+  description: string;
+  instruction: string;
+  banterIdle: string[];
+  banterWorking: string[];
+  banterDone: string[];
 };
+
+export const ZONES: Record<ActivityZone, { label: string; pos: [number, number] }> = {
+  desk: { label: "Meja Kerja", pos: [0, 0] },
+  board: { label: "Cek Mission Board", pos: [4.2, -3.2] },
+  pantry: { label: "Seduh Kopi di Pantry", pos: [-4.5, -3.5] },
+  lounge: { label: "Rebahan di Sofa", pos: [-4.2, 3.4] },
+  meeting: { label: "Diskusi Ruang Rapat", pos: [3.8, 3.2] },
+};
+
 export const agents: Agent[] = [
-  { id: "ceo", name: "Alex Morgan", role: "Chief Executive Officer", department: "Executive", initials: "AM", color: "#a78bfa", description: "Strategi, prioritas bisnis, dan keputusan eksekutif.", instruction: "Bertindak sebagai CEO. Rumuskan visi, tujuan, prioritas bisnis, risiko utama, strategi eksekusi, dan indikator keberhasilan proyek." },
-  { id: "product", name: "Sarah Chen", role: "Product Manager", department: "Product", initials: "SC", color: "#38bdf8", description: "Product requirements, roadmap, dan user stories.", instruction: "Bertindak sebagai Senior Product Manager. Susun ruang lingkup, kebutuhan produk, user stories, acceptance criteria, prioritas, dan roadmap realistis." },
-  { id: "developer", name: "Daniel Kim", role: "Full-Stack Developer", department: "Engineering", initials: "DK", color: "#34d399", description: "Arsitektur sistem dan strategi implementasi.", instruction: "Bertindak sebagai Principal Full-Stack Engineer. Rancang arsitektur, struktur data, API, strategi implementasi, keamanan, pengujian, dan deployment." },
-  { id: "designer", name: "Olivia Parker", role: "UI/UX Designer", department: "Design", initials: "OP", color: "#f472b6", description: "Design system, user journey, dan interface.", instruction: "Bertindak sebagai Principal UI/UX Designer. Susun information architecture, user journey, design system, layout responsif, aksesibilitas, dan interaksi." },
-  { id: "marketing", name: "James Wilson", role: "Marketing Strategist", department: "Marketing", initials: "JW", color: "#fbbf24", description: "Positioning, audience, dan strategi pertumbuhan.", instruction: "Bertindak sebagai Senior Marketing Strategist. Tentukan target audiens, positioning, pesan utama, kanal akuisisi, strategi peluncuran, dan eksperimen pertumbuhan." },
-  { id: "analyst", name: "Emma Davis", role: "Data Analyst", department: "Analytics", initials: "ED", color: "#fb923c", description: "KPI, pengukuran, dan insight berbasis data.", instruction: "Bertindak sebagai Senior Data Analyst. Tentukan KPI, event tracking, kebutuhan data, metode pengukuran, asumsi, risiko, dan insight yang dapat ditindaklanjuti." }
+  {
+    id: "raka",
+    name: "Raka Pratama",
+    role: "CEO & Strategist",
+    department: "Executive",
+    initials: "RK",
+    color: "#f97316",
+    shirtColor: 0xea580c,
+    skinColor: 0xf1c27d,
+    deskPos: [-2.6, -1.2],
+    description: "Nentuin arah proyek, prioritas bisnis, dan keputusan eksekutif.",
+    instruction: "Bertindak sebagai CEO. Susun visi proyek, prioritas fitur MVP, risiko utama, dan keputusan eksekusi yang tajam.",
+    banterIdle: [
+      "Kapan nih investor cairin dana seri A...",
+      "Sepi amat brief hari ini, lempar ide dong!",
+      "Lagi mikir gimana caranya cuan 10x lipat.",
+      "Americano pahit dulu biar keputusan ga ngawur.",
+    ],
+    banterWorking: [
+      "Oke gas, gue racik strategi paling gacor!",
+      "Hmm, kompetitor bakal ketar-ketir liat ini...",
+      "Lagi itung-itungan margin biar ga boncos.",
+      "Sabar ya, lagi nyusun arah gerak tim!",
+    ],
+    banterDone: [
+      "Pala ngebul mikirin bisnis, tapi roadmap beres!",
+      "Done! Tinggal anak-anak teknis yang eksekusi.",
+      "Gini dong, satu strategi kelar dalam sekejap.",
+      "Oke bos, blueprint bisnis udah mendarat!",
+    ],
+  },
+  {
+    id: "sekar",
+    name: "Sekar Ayu",
+    role: "Product & Content Lead",
+    department: "Product",
+    initials: "SK",
+    color: "#10b981",
+    shirtColor: 0x059669,
+    skinColor: 0xffdbac,
+    deskPos: [0.4, -1.2],
+    description: "Nulis PRD, user story, naskah, dan alur fitur produk.",
+    instruction: "Bertindak sebagai Senior Product Manager & Scriptwriter. Buat spesifikasi produk, user stories, alur pengguna, dan kriteria keberhasilan.",
+    banterIdle: [
+      "Duh, pinggang encok duduk dari pagi...",
+      "Lagi nyari referensi fitur viral di TikTok~",
+      "Semoga revisi kali ini ga mendadak ya Allah.",
+      "Ngemil biskuit di pantry enak kali ya?",
+    ],
+    banterWorking: [
+      "Jari keriting ngetik PRD, bentar lagi kelar!",
+      "Jangan diajak ngobrol dulu, lagi dapet wangsit!",
+      "Lagi rapihin user flow biar ga bikin user bingung.",
+      "Ketik... hapus... ketik lagi biar naskahnya ngena!",
+    ],
+    banterDone: [
+      "Akhirnya kelar juga ngetik berlembar-lembar!",
+      "Beres nih! Dijamin user langsung paham alurnya.",
+      "Capeknya kebayar, dokumen produk udah rapi!",
+      "Waktunya peregangan dulu, bahu kaku banget~",
+    ],
+  },
+  {
+    id: "dimas",
+    name: "Dimas Wijaya",
+    role: "Full-Stack Engineer",
+    department: "Engineering",
+    initials: "DM",
+    color: "#38bdf8",
+    shirtColor: 0x0284c7,
+    skinColor: 0xe0ac69,
+    deskPos: [-2.6, 1.8],
+    description: "Arsitektur kode, API, database, dan optimasi performa.",
+    instruction: "Bertindak sebagai Principal Full-Stack Engineer. Rancang arsitektur sistem, skema database, endpoint API, keamanan, dan langkah deployment.",
+    banterIdle: [
+      "Jangan sentuh kodenya kalau udah jalan...",
+      "Mata udah sepet liat terminal item mulu.",
+      "Pengen rebahan di sofa 5 menit aja plis.",
+      "Kopi sachet ketiga hari ini, lambung aman?",
+    ],
+    banterWorking: [
+      "Anjir bug-nya ngumpet di mana sih?!",
+      "Lagi ngerakit endpoint API biar anti lemot!",
+      "Sabar bro, lagi nyusun skema database...",
+      "Compile sukses tanpa warning, lanjut gaspol!",
+    ],
+    banterDone: [
+      "Otak berasap ngoding non-stop, tapi sistem jalan!",
+      "Shipped! Arsitektur udah siap naik produksi.",
+      "Gila, akhirnya kelar juga tanpa error merah!",
+      "Rebahan dulu ah, punggung udah bunyi kretek.",
+    ],
+  },
+  {
+    id: "nadia",
+    name: "Nadia Putri",
+    role: "UI/UX & 3D Designer",
+    department: "Design",
+    initials: "ND",
+    color: "#ec4899",
+    shirtColor: 0xdb2777,
+    skinColor: 0xffdbac,
+    deskPos: [0.4, 1.8],
+    description: "Visual isometrik, wireframe, warna, dan pengalaman pengguna.",
+    instruction: "Bertindak sebagai Principal UI/UX Designer. Rancang tampilan visual, tata letak responsif, palet warna, dan interaksi pengguna.",
+    banterIdle: [
+      "Ini warnanya kurang pop deh, ganti apa ya...",
+      "Lagi cuci mata liat inspirasi desain 3D.",
+      "Kangen kasur rumah, tapi kerjaan numpuk.",
+      "Matcha latte di pantry masih ada ga ya?",
+    ],
+    banterWorking: [
+      "Geser 2 pixel ke kiri... nah cakep banget!",
+      "Lagi milih kombinasi warna biar ga sakit mata!",
+      "Sabar ya, lagi dipoles biar tampilannya mahal!",
+      "Bikin wireframe dulu biar layout-nya presisi.",
+    ],
+    banterDone: [
+      "Tadaa! Visualnya udah estetik parah nih!",
+      "Kelar juga! Fix enak dilihat di HP maupun PC.",
+      "Lelah tapi puas liat hasil desainnya mulus~",
+      "Saatnya istirahat mata bentar dari layar!",
+    ],
+  },
 ];
+
 export const demoResponses: Record<string, string> = {
-  ceo: `## Executive Strategy\n\n**Rekomendasi:** Mulai dari MVP yang menyelesaikan satu masalah utama dengan nilai bisnis terukur.\n\n### Prioritas strategis\n1. Validasi kebutuhan pengguna dan masalah inti.\n2. Batasi ruang lingkup versi pertama.\n3. Utamakan keandalan, kemudahan penggunaan, dan keamanan.\n4. Kembangkan berdasarkan feedback dan data.\n\n### Ukuran keberhasilan\n- Aktivasi dan penyelesaian alur utama.\n- Retensi dan kepuasan pengguna.\n- Biaya operasional terkendali.\n\n### Keputusan\nLanjutkan ke validasi dan definisi MVP sebelum memperluas fitur.`,
-  product: `## Product Requirements\n\n### Ruang lingkup MVP\nFokus pada alur inti yang paling penting bagi pengguna.\n\n### User stories\n- Sebagai pengguna, saya ingin onboarding jelas agar memahami produk.\n- Sebagai pengguna, saya ingin mengelola pekerjaan dalam satu workspace.\n- Sebagai pengguna, saya ingin feedback ketika proses selesai.\n\n### Prioritas\n**P0:** Alur utama, validasi input, state loading/error, responsivitas.\n**P1:** Riwayat, pencarian, notifikasi, dan export.\n**P2:** Personalisasi dan integrasi eksternal.\n\n### Acceptance criteria\n- Alur utama berfungsi di mobile dan desktop.\n- Empty, loading, success, dan error state tersedia.`,
-  developer: `## Technical Architecture\n\n### Stack\n- Next.js App Router dan TypeScript.\n- React dengan komponen reusable.\n- Route Handler untuk integrasi AI.\n- LocalStorage untuk workspace lokal.\n- Database server-side untuk kebutuhan multi-user.\n\n### Engineering requirements\n- Validasi request dan konfigurasi provider.\n- Jangan tanam API key di source code atau client bundle.\n- Tangani timeout, error, dan respons provider yang tidak valid.\n- Pisahkan adapter provider dari business logic.\n- Uji alur kritis sebelum rilis.\n\n### Tahapan\n1. Fondasi aplikasi dan design system.\n2. Workspace, percakapan, dan pipeline.\n3. Integrasi AI.\n4. Persistence dan export.\n5. Pengujian serta deployment.`,
-  designer: `## Design Direction\n\n### Visual identity\nGunakan fondasi slate gelap, permukaan berlapis, garis batas halus, aksen warna seperlunya, dan tipografi tegas.\n\n### Prinsip UX\n1. Aksi utama mudah ditemukan.\n2. Navigasi konsisten.\n3. Setiap aksi memiliki feedback jelas.\n4. Mobile menjadi prioritas.\n5. Kontras dan target sentuh diperhatikan.\n\n### Responsive behavior\nDesktop memakai sidebar dan beberapa kolom. Mobile memakai navigasi ringkas, kartu bertumpuk, dan tombol utama selebar layar.`,
-  marketing: `## Go-to-Market Strategy\n\n### Positioning\nSampaikan manfaat utama produk dengan kalimat sederhana dan spesifik.\n\n### Target audience\nIdentifikasi kelompok pengguna yang paling terdampak, lalu validasi melalui wawancara dan penggunaan awal.\n\n### Akuisisi\n- Konten edukasi dan demonstrasi produk.\n- Komunitas profesional yang relevan.\n- Studi kasus dan referral.\n- Landing page dengan call-to-action jelas.\n\n### Rencana peluncuran\n**Pra-rilis:** Validasi positioning dan kumpulkan feedback.\n**Peluncuran:** Publikasikan demo dan dokumentasi.\n**Pasca-rilis:** Evaluasi konversi, retensi, dan masukan.\n\n### Metrik\nQualified visits, activation, conversion, dan retention.`,
-  analyst: `## Analytics Framework\n\n### KPI inti\n- Activation rate.\n- Weekly active users.\n- Task completion rate.\n- Retention dan conversion rate.\n- Error rate dan response latency.\n\n### Event tracking\nCatat workspace_created, task_started, task_completed, dan export_created.\n\n### Data quality\n- Definisikan metrik secara konsisten.\n- Hindari data pribadi yang tidak diperlukan.\n- Validasi payload event.\n- Pisahkan fakta, estimasi, dan asumsi.\n\n### Rekomendasi\nBangun baseline sebelum optimasi. Hindari keputusan dari sampel kecil yang tidak representatif.`
+  raka: `## Strategi Eksekutif\n\n**Keputusan Utama:** Fokus bangun versi MVP yang langsung menyelesaikan masalah inti pengguna dengan tampilan interaktif.\n\n### Prioritas Eksekusi\n1. Validasi alur utama dan kecepatan respons sistem.\n2. Pastikan tampilan mobile-first nyaman di layar HP.\n3. Ukur retensi pengguna harian sebelum menambah modul baru.`,
+  sekar: `## Spesifikasi Produk (PRD)\n\n### Alur Pengguna Utama\n- Pengguna masuk ke ruang kantor virtual 3D dan melihat aktivitas tiap agen.\n- Pengguna mengirim 1 brief proyek melalui tombol **Misi Tim**.\n- Tiap agen menuju meja kerja, memproses tugas, dan melaporkan hasil.\n\n### Acceptance Criteria\n- Balon dialog karakter muncul real-time sesuai status kerja.\n- Hasil kerja bisa diunduh dalam format Markdown maupun JSON.`,
+  dimas: `## Arsitektur Teknis\n\n### Komponen Sistem\n- **Frontend 3D:** Next.js App Router + Three.js Isometric WebGL Renderer.\n- **AI Gateway:** Server Route Handler \`/api/agent\` mendukung OpenAI, Gemini, Groq, dan OpenRouter.\n- **State & Persistence:** LocalStorage sinkronisasi real-time untuk log aktivitas dan riwayat proyek.`,
+  nadia: `## Konsep UI/UX & Visual\n\n### Arah Desain\n- Ruang kantor isometrik 3D dengan pencahayaan hangat, tanaman indoor, ruang kerja bersekat, Mission Board, pantry kopi, dan sofa santai.\n- Floating HTML speech bubble di atas kepala karakter agar status dan celetukan terbaca jelas di layar HP.`,
 };
