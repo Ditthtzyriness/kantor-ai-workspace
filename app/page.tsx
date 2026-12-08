@@ -15,14 +15,41 @@ import {
 import IsometricOffice3D from "@/components/IsometricOffice3D";
 import { agents, demoResponses, type Agent, type AgentStatus } from "@/lib/agents";
 
-type Provider = "openai" | "openrouter" | "gemini" | "groq";
+type Provider =
+  | "openai"
+  | "gemini"
+  | "anthropic"
+  | "groq"
+  | "openrouter"
+  | "deepseek"
+  | "ollama"
+  | "custom";
+
 type Message = { id: string; role: "user" | "agent"; agentId?: string; content: string; time: string };
-type Config = { provider: Provider; apiKey: string; model: string };
+type Config = {
+  provider: Provider;
+  baseUrl: string;
+  apiKey: string;
+  model: string;
+  temperature: number;
+  customSystem: string;
+};
 type LogItem = { id: string; text: string; time: string };
 
 const uid = () => `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
 const nowStr = () =>
   new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" });
+
+const PROVIDER_HINTS: Record<Provider, { label: string; url: string; model: string }> = {
+  openai: { label: "OpenAI", url: "https://api.openai.com/v1", model: "gpt-4o-mini" },
+  gemini: { label: "Google Gemini", url: "https://generativelanguage.googleapis.com/v1beta", model: "gemini-2.0-flash" },
+  anthropic: { label: "Anthropic Claude", url: "https://api.anthropic.com/v1/messages", model: "claude-3-5-sonnet-latest" },
+  groq: { label: "Groq Cloud", url: "https://api.groq.com/openai/v1", model: "llama-3.3-70b-versatile" },
+  openrouter: { label: "OpenRouter", url: "https://openrouter.ai/api/v1", model: "openai/gpt-4o-mini" },
+  deepseek: { label: "DeepSeek", url: "https://api.deepseek.com", model: "deepseek-chat" },
+  ollama: { label: "Ollama (Local)", url: "http://127.0.0.1:11434/v1", model: "llama3.2" },
+  custom: { label: "Custom Endpoint (OpenAI Compatible)", url: "https://api.domainkamu.com/v1", model: "nama-model-kamu" },
+};
 
 export default function HomePage() {
   const [selectedAgentId, setSelectedAgentId] = useState<string>("raka");
@@ -30,7 +57,7 @@ export default function HomePage() {
   const [latestOutputs, setLatestOutputs] = useState<Record<string, string>>({});
   const [messages, setMessages] = useState<Message[]>([]);
   const [logs, setLogs] = useState<LogItem[]>([
-    { id: "init", text: "Kantor AI 3D siap. Semua agen sedang beraktivitas.", time: nowStr() },
+    { id: "init", text: "Kantor AI 3D HD siap. Semua agen sedang beraktivitas.", time: nowStr() },
   ]);
   const [input, setInput] = useState("");
   const [missionBrief, setMissionBrief] = useState("");
@@ -39,13 +66,16 @@ export default function HomePage() {
   const [settingsModal, setSettingsModal] = useState(false);
   const [config, setConfig] = useState<Config>({
     provider: "openai",
+    baseUrl: "",
     apiKey: "",
     model: "",
+    temperature: 0.7,
+    customSystem: "",
   });
 
   useEffect(() => {
     try {
-      const savedCfg = localStorage.getItem("kantor-3d-cfg");
+      const savedCfg = localStorage.getItem("kantor-3d-cfg-v3");
       if (savedCfg) setConfig(JSON.parse(savedCfg));
       const savedMsg = localStorage.getItem("kantor-3d-msg");
       if (savedMsg) setMessages(JSON.parse(savedMsg));
@@ -56,7 +86,7 @@ export default function HomePage() {
 
   useEffect(() => {
     try {
-      localStorage.setItem("kantor-3d-cfg", JSON.stringify(config));
+      localStorage.setItem("kantor-3d-cfg-v3", JSON.stringify(config));
     } catch {}
   }, [config]);
 
@@ -76,11 +106,16 @@ export default function HomePage() {
     setLogs((prev) => [{ id: uid(), text, time: nowStr() }, ...prev].slice(0, 30));
   };
 
+  const isLiveConfigured =
+    config.provider === "ollama" ||
+    (config.provider === "custom" && Boolean(config.baseUrl.trim())) ||
+    Boolean(config.apiKey.trim());
+
   const runAgent = async (agent: Agent, promptText: string): Promise<string> => {
     setStatuses((p) => ({ ...p, [agent.id]: "working" }));
     pushLog(`${agent.name} menuju meja kerja & memproses tugas...`);
 
-    if (!config.apiKey.trim()) {
+    if (!isLiveConfigured) {
       await new Promise((r) => setTimeout(r, 1400 + Math.random() * 1000));
       const res = demoResponses[agent.id] || "Tugas selesai dikerjakan.";
       setStatuses((p) => ({ ...p, [agent.id]: "done" }));
@@ -89,21 +124,31 @@ export default function HomePage() {
       return res;
     }
 
+    const systemPrompt = [
+      agent.instruction,
+      config.customSystem.trim(),
+      "Jawab dalam Bahasa Indonesia dengan format Markdown yang jelas dan terstruktur.",
+    ]
+      .filter(Boolean)
+      .join("\n\n");
+
     const resp = await fetch("/api/agent", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         provider: config.provider,
+        baseUrl: config.baseUrl,
         apiKey: config.apiKey,
         model: config.model,
-        system: `${agent.instruction} Jawab dalam Bahasa Indonesia dengan format Markdown yang jelas dan padat.`,
+        temperature: config.temperature,
+        system: systemPrompt,
         prompt: promptText,
       }),
     });
     const data = await resp.json();
     if (!resp.ok) {
       setStatuses((p) => ({ ...p, [agent.id]: "error" }));
-      throw new Error(data.error || "Gagal memanggil AI");
+      throw new Error(data.error || "Gagal memanggil endpoint AI");
     }
     const content = String(data.content || "");
     setStatuses((p) => ({ ...p, [agent.id]: "done" }));
@@ -155,7 +200,10 @@ export default function HomePage() {
     await Promise.allSettled(
       agents.map(async (ag) => {
         try {
-          const reply = await runAgent(ag, `Brief proyek:\n${brief}\n\nKerjakan bagian divisimu (${ag.role}).`);
+          const reply = await runAgent(
+            ag,
+            `Brief proyek:\n${brief}\n\nKerjakan bagian divisimu (${ag.role}).`
+          );
           setMessages((prev) => [
             ...prev,
             { id: uid(), role: "agent", agentId: ag.id, content: reply, time: nowStr() },
@@ -184,6 +232,7 @@ export default function HomePage() {
   };
 
   const activeAgent = agents.find((a) => a.id === selectedAgentId) || agents[0];
+  const hint = PROVIDER_HINTS[config.provider];
 
   return (
     <div className="min-h-screen bg-[#fefce8] text-slate-950">
@@ -198,7 +247,7 @@ export default function HomePage() {
                 Kantor AI 3D
               </h1>
               <p className="text-[11px] font-bold text-slate-800">
-                Virtual Isometric Office · {config.apiKey ? config.provider.toUpperCase() : "Demo Aktif"}
+                {isLiveConfigured ? `Live: ${hint.label}` : "Demo Mode · Klik ⚙️ untuk API/Custom Endpoint"}
               </p>
             </div>
           </div>
@@ -413,11 +462,17 @@ export default function HomePage() {
         </div>
       )}
 
+      {/* Modal Settings Universal (Semua Provider + Custom Endpoint + Model + Temperature + Custom System) */}
       {settingsModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4">
-          <div className="w-full max-w-md rounded-2xl border-2 border-slate-950 bg-white p-5 shadow-[6px_6px_0px_#0f172a]">
+        <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-slate-950/60 p-4">
+          <div className="my-auto w-full max-w-md rounded-2xl border-2 border-slate-950 bg-white p-5 shadow-[6px_6px_0px_#0f172a]">
             <div className="mb-3 flex items-center justify-between">
-              <h3 className="text-base font-black">⚙️ Pengaturan AI Provider</h3>
+              <div>
+                <h3 className="text-base font-black">⚙️ Pengaturan Universal AI</h3>
+                <p className="text-[11px] font-semibold text-slate-500">
+                  Bebas pakai provider resmi, lokal Ollama, atau Custom Endpoint sendiri
+                </p>
+              </div>
               <button
                 type="button"
                 onClick={() => setSettingsModal(false)}
@@ -426,9 +481,10 @@ export default function HomePage() {
                 <X className="h-4 w-4" />
               </button>
             </div>
-            <div className="space-y-3 text-xs">
+
+            <div className="space-y-2.5 text-xs">
               <div>
-                <label className="mb-1 block font-black">Provider</label>
+                <label className="mb-1 block font-black">AI Provider</label>
                 <select
                   value={config.provider}
                   onChange={(e) =>
@@ -436,38 +492,106 @@ export default function HomePage() {
                   }
                   className="w-full rounded-xl border-2 border-slate-950 bg-white p-2.5 font-bold"
                 >
-                  <option value="openai">OpenAI</option>
-                  <option value="gemini">Google Gemini</option>
-                  <option value="groq">Groq</option>
-                  <option value="openrouter">OpenRouter</option>
+                  <option value="openai">OpenAI (GPT-4o / o1 / o3)</option>
+                  <option value="gemini">Google Gemini (2.0 Flash / Pro)</option>
+                  <option value="anthropic">Anthropic Claude (3.5 Sonnet / Haiku)</option>
+                  <option value="groq">Groq Cloud (Llama 3.3 / DeepSeek)</option>
+                  <option value="openrouter">OpenRouter (Semua Model)</option>
+                  <option value="deepseek">DeepSeek Official</option>
+                  <option value="ollama">Ollama Local (Tanpa API Key)</option>
+                  <option value="custom">Custom Endpoint (OpenAI-Compatible)</option>
                 </select>
               </div>
+
               <div>
-                <label className="mb-1 block font-black">API Key (Kosongkan untuk Demo)</label>
+                <label className="mb-1 block font-black">
+                  Custom Endpoint / Base URL {config.provider === "custom" ? "(Wajib)" : "(Opsional)"}
+                </label>
+                <input
+                  value={config.baseUrl}
+                  onChange={(e) => setConfig({ ...config, baseUrl: e.target.value })}
+                  placeholder={hint.url}
+                  className="w-full rounded-xl border-2 border-slate-950 p-2.5 font-bold"
+                />
+              </div>
+
+              <div>
+                <label className="mb-1 block font-black">
+                  API Key {config.provider === "ollama" ? "(Opsional)" : "(Kosongkan untuk Demo)"}
+                </label>
                 <input
                   type="password"
                   value={config.apiKey}
                   onChange={(e) => setConfig({ ...config, apiKey: e.target.value })}
-                  placeholder="sk-... / AIza..."
+                  placeholder="sk-... / AIza... / gsk_... / sk-ant-..."
                   className="w-full rounded-xl border-2 border-slate-950 p-2.5 font-bold"
                 />
               </div>
+
+              <div className="grid grid-cols-3 gap-2">
+                <div className="col-span-2">
+                  <label className="mb-1 block font-black">Model ID</label>
+                  <input
+                    value={config.model}
+                    onChange={(e) => setConfig({ ...config, model: e.target.value })}
+                    placeholder={hint.model}
+                    className="w-full rounded-xl border-2 border-slate-950 p-2.5 font-bold"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block font-black">Temp (0-2)</label>
+                  <input
+                    type="number"
+                    step="0.1"
+                    min="0"
+                    max="2"
+                    value={config.temperature}
+                    onChange={(e) =>
+                      setConfig({ ...config, temperature: parseFloat(e.target.value) || 0.7 })
+                    }
+                    className="w-full rounded-xl border-2 border-slate-950 p-2.5 font-bold"
+                  />
+                </div>
+              </div>
+
               <div>
-                <label className="mb-1 block font-black">Model ID (Opsional)</label>
+                <label className="mb-1 block font-black">Instruksi Tambahan Global (Opsional)</label>
                 <input
-                  value={config.model}
-                  onChange={(e) => setConfig({ ...config, model: e.target.value })}
-                  placeholder="gpt-4o-mini / gemini-2.0-flash"
+                  value={config.customSystem}
+                  onChange={(e) => setConfig({ ...config, customSystem: e.target.value })}
+                  placeholder="Misal: Jawab pakai bahasa gaul Jakarta / fokus ke stack Next.js..."
                   className="w-full rounded-xl border-2 border-slate-950 p-2.5 font-bold"
                 />
               </div>
-              <button
-                type="button"
-                onClick={() => setSettingsModal(false)}
-                className="w-full rounded-xl border-2 border-slate-950 bg-[#facc15] py-2.5 font-black shadow-[3px_3px_0px_#0f172a]"
-              >
-                Simpan Pengaturan
-              </button>
+
+              <div className="flex gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={() =>
+                    setConfig({
+                      provider: "openai",
+                      baseUrl: "",
+                      apiKey: "",
+                      model: "",
+                      temperature: 0.7,
+                      customSystem: "",
+                    })
+                  }
+                  className="rounded-xl border-2 border-slate-950 bg-slate-100 px-3.5 py-2.5 font-black"
+                >
+                  Reset
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSettingsModal(false);
+                    pushLog(`Pengaturan AI disimpan (${hint.label}).`);
+                  }}
+                  className="flex-1 rounded-xl border-2 border-slate-950 bg-[#facc15] py-2.5 font-black shadow-[3px_3px_0px_#0f172a]"
+                >
+                  Simpan Pengaturan
+                </button>
+              </div>
             </div>
           </div>
         </div>
