@@ -1,0 +1,9 @@
+{
+  "name": "Kantor AI Workspace",
+  "short_name": "Kantor AI",
+  "description": "Multi-agent AI office workspace",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0b1020",
+  "theme_color": "#0b1020"
+}
