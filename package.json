@@ -1,12 +1,13 @@
 {
-  "name": "kantor-ai-workspace",
-  "version": "3.0.0",
-  "private": true,
+  "name": "@ditthtzyriness/kantor-ai-workspace",
+  "version": "3.0.1",
+  "private": false,
   "scripts": {
     "dev": "next dev -H 0.0.0.0",
     "build": "next build",
     "start": "next start -H 0.0.0.0",
-    "lint": "eslint ."
+    "lint": "eslint .",
+    "release:all": "git add -A && git commit -m 'chore: release update' || true && git push -u origin main && npm publish --access public"
   },
   "dependencies": {
     "lucide-react": "^0.468.0",
@@ -27,5 +28,43 @@
     "postcss": "^8.5.3",
     "tailwindcss": "^4.1.0",
     "typescript": "^5.7.3"
-  }
+  },
+  "description": "Kantor AI 3D HD \u2014 Multi-Agent Isometric Virtual Office with Universal Custom AI Endpoint",
+  "keywords": [
+    "ai-agents",
+    "multi-agent",
+    "virtual-office",
+    "threejs",
+    "nextjs",
+    "ai-workspace",
+    "openai",
+    "gemini",
+    "claude",
+    "ollama"
+  ],
+  "author": "Leonardo Ditthtzyriness",
+  "license": "MIT",
+  "homepage": "https://kantor-ai-workspace.vercel.app",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Ditthtzyriness/kantor-ai-workspace.git"
+  },
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
+  "bin": {
+    "kantor-ai": "./bin/cli.js"
+  },
+  "files": [
+    "app",
+    "components",
+    "lib",
+    "bin",
+    "next.config.ts",
+    "postcss.config.mjs",
+    "tsconfig.json",
+    "README.md",
+    "LICENSE"
+  ]
 }
